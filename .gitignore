@@ -1,0 +1,15 @@
+my-projects/
+projects/
+exports/
+studio-audio/
+studio-history/
+studio.json
+settings.json
+report.json
+*.wav
+*.m4a
+*.mp3
+*.mid
+*.tmp
+__pycache__/
+for-github/
