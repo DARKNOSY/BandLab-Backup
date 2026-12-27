@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>BandLab Backup</title><link rel="stylesheet" href="style.css">
+<main><h1>BandLab Backup</h1><p class="sub">Saves your projects to a folder on this PC. It never changes or deletes anything on BandLab.</p>
+<section><h2>1. Find your projects</h2><button id="scan">Find my projects</button><p id="who" role="status">Log in at bandlab.com in this browser first.</p></section>
+<section><h2>2. Choose where to save</h2><button id="pick">Choose folder</button><p id="where">No folder chosen.</p>
+<label><input type="checkbox" id="wav" checked> Final render as WAV too <small>(about 10 MB per minute)</small></label>
+<label><input type="checkbox" id="stems" checked> Each track with its effects <small>(slower, but keeps the exact sound)</small></label>
+<label><input type="checkbox" id="history"> Older saved versions <small>(much slower)</small></label></section>
+<section><h2>3. Back up</h2><button id="test" disabled>Test one project</button> <button id="go" disabled>Back up selected</button> <button id="stop" hidden>Stop</button> <button id="allow" hidden>Allow file servers</button>
+<p id="state" role="status">Keep this tab open while it runs. If it stops, start again: finished files are skipped.</p><progress id="bar" value="0" max="1" hidden></progress></section>
+<section id="listbox" hidden><h2 id="count"></h2><label><input type="checkbox" id="all" checked> Select all</label><ul id="list"></ul></section><footer id="credit">Part of BandLab Backup, a free, unofficial project. Not made or supported by BandLab.</footer></main>
+<script src="about.js"></script><script src="core.js"></script><script src="app.js"></script></html>
