@@ -14,8 +14,8 @@ const safe = n => String(n).replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim().slice(
 const stamp = () => { const d = new Date(), z = (x, n = 2) => String(x).padStart(n, "0"); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.json`; };
 async function listing() {
   const r = await songs(), all = []; for await (const d of r.values()) if (d.kind === "directory") all.push(d);
-  const out = await Promise.all(all.map(async d => { const [st, sg, bk] = await Promise.all(["studio.json", "project.json", "backup.json"].map(x => json(d, x))); if (!st && !sg) return null; const fs = bk?.files || {}, mix = (fs["render:original"] || fs["render:wav"])?.path;
-    return { folder: d.name, name: (st || sg).name || d.name, thumb: fs.thumbnail?.path, mix, edited: st ? (await read(d, "studio.json")).lastModified / 1000 : 0, changed: sg?.modifiedOn || "", missing: (bk?.problems || []).length, lite: !!mix && !st && !await has(d, "audio") && !await has(d, "tracks-with-effects") && !await has(d, "midi") }; }));
+  const out = await Promise.all(all.map(async d => { const [st, sg, bk, rv] = await Promise.all(["studio.json", "project.json", "backup.json", "revision.json"].map(x => json(d, x))); if (!st && !sg) return null; const fs = bk?.files || {}, mix = (fs["render:original"] || fs["render:wav"])?.path;
+    return { folder: d.name, name: (st || sg).name || d.name, thumb: fs.thumbnail?.path, mix, edited: st ? (await read(d, "studio.json")).lastModified / 1000 : 0, changed: sg?.modifiedOn || "", missing: (bk?.problems || []).length, lite: !!mix && !st && !!rv?.tracks?.some(t => t.regions?.length) && !await has(d, "audio") && !await has(d, "tracks-with-effects") && !await has(d, "midi") }; }));
   return { folder: "", exists: true, projects: out.filter(Boolean) };
 }
 const versions = async d => { const o = []; try { for await (const x of (await d.getDirectoryHandle("studio-history")).values()) if (/^\d{8}-\d{6}\.json$/.test(x.name)) o.push(x.name); } catch { } return o.sort(); };

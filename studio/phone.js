@@ -36,9 +36,11 @@ async function importZip(f, step) {
   const total = [...roots.values()].flat().reduce((s, [, o]) => s + o.size, 0), q = await navigator.storage.estimate(); if (total > q.quota - q.usage) throw new Error(`Not enough space. These songs need ${Math.ceil(total / 1e6)} MB, and this browser can use ${Math.floor((q.quota - q.usage) / 1e6)} MB more.`);
   await navigator.storage.persist?.(); const s = await store(); let done = 0, kept = 0; const late = p => /^(project|studio)\.json$/.test(p);
   for (const [root, L] of roots) { const d = await s.getDirectoryHandle(root.split("/").pop(), { create: true }), names = L.map(x => x[0]); L.sort((a, b) => late(a[0]) - late(b[0])); // a song only shows up once all its files are in
-    for (const [p, o] of L) { done += o.size; if (p.split("/").some(x => !x || x === "." || x === "..") || /^(exports|studio-history)\//.test(p) || p === "render/mixdown.wav" && names.some(x => /^render\/.*\.m4a$/.test(x))) continue;
-      if (p === "studio.json") { const old = await d.getFileHandle(p).then(h => h.getFile()).then(x => x.text()).catch(() => null), now = await (await z.blob(o)).text(); if (old === now) continue; if (old) { const t = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15); await putFile(d, `studio-history/${t}.json`, old); kept++; } await putFile(d, p, now); }
-      else if (p.endsWith(".json") || await sizeOf(d, p) !== o.size) await putFile(d, p, await z.blob(o)); step?.(done / total); } }
+    const put = async ([p, o]) => { if (p.split("/").some(x => !x || x === "." || x === "..") || /^(exports|studio-history)\//.test(p) || p === "render/mixdown.wav" && names.some(x => /^render\/.*\.m4a$/.test(x))) return;
+      if (p === "studio.json") { const old = await d.getFileHandle(p).then(h => h.getFile()).then(x => x.text()).catch(() => null), now = await (await z.blob(o)).text(); if (old === now) return; if (old) { const t = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15); await putFile(d, `studio-history/${t}.json`, old); kept++; } await putFile(d, p, now); }
+      else if (p.endsWith(".json") || await sizeOf(d, p) !== o.size) await putFile(d, p, await z.blob(o)); };
+    const todo = L.filter(x => !late(x[0])), next = async x => { await put(x); done += x[1].size; step?.(done / total); };
+    await Promise.all([1, 2, 3, 4].map(async () => { for (let x; x = todo.shift();) try { await next(x); } catch (e) { todo.length = 0; throw e; } })); for (const x of L.filter(x => late(x[0]))) await next(x); }
   return { songs: roots.size, kept };
 }
 async function filesOf(d, pre, out = []) { for await (const x of d.values()) { if (x.kind === "file") out.push([pre + x.name, await x.getFile()]); else if (!/^(exports|studio-history)$/.test(x.name)) await filesOf(x, `${pre}${x.name}/`, out); } return out; }
@@ -63,5 +65,5 @@ function phoneUi() {
   $("tips").firstElementChild.textContent = "Tap a clip to select it. Then drag it to move it, or drag its ends to trim. Swipe to look around. The tabs below change the clip or track you selected.";
   // Android's Back button leaves the editor instead of the app
   addEventListener("popstate", () => { if (!$("ed").hidden && location.hash.length < 2) $("back").click(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden && P && dirty) save(); }); let lock = null; setInterval(async () => { const need = !document.hidden && (rec || eng?.playing); try { if (need && !lock) { lock = await navigator.wakeLock.request("screen"); lock.onrelease = () => { lock = null; }; } else if (!need && lock) lock.release(); } catch { } }, 2000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden && P && dirty) save(); }); let lock = null; setInterval(async () => { const need = !document.hidden && (rec || eng?.playing || $("dlg").querySelector("progress") && $("dlg").open); try { if (need && !lock) { lock = await navigator.wakeLock.request("screen"); lock.onrelease = () => { lock = null; }; } else if (!need && lock) lock.release(); } catch { } }, 2000);
 }
