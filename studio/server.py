@@ -1,5 +1,5 @@
 """Local studio server. Only reachable from this PC. Never changes the original backup files."""
-import http.server, json, os, re, shutil, subprocess, sys, threading, time, uuid, webbrowser, mimetypes
+import http.server, io, json, os, re, shutil, subprocess, sys, threading, time, uuid, webbrowser, mimetypes, zipfile
 from urllib.parse import urlparse, parse_qs, unquote
 HERE = os.path.dirname(os.path.abspath(__file__)); BASE = os.path.dirname(HERE)
 CONF = os.environ.get("STUDIO_CONF") or os.path.join(HERE, "settings.json"); PORT = int(os.environ.get("STUDIO_PORT", 8770))
@@ -42,6 +42,38 @@ def listing():
             mix=(fs.get("render:original") or fs.get("render:wav") or {}).get("path"), edited=os.path.getmtime(sj) if os.path.exists(sj) else 0,
             changed=(sg or {}).get("modifiedOn") or "", missing=len((bk or {}).get("problems", []))))
     return dict(folder=r, exists=os.path.isdir(r), projects=out)
+
+def pack(out, names, tracks):  # songs in one zip, streamed, without the large WAV copies
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
+        for n in names:
+            d = proj(n)
+            for b, ds, fs in os.walk(d):
+                rel = os.path.relpath(b, d).replace(os.sep, "/"); rel = "" if rel == "." else rel + "/"
+                ds[:] = [x for x in ds if x not in ("exports", "studio-history") and (tracks or rel or x == "render")]
+                for f in fs:
+                    if f.endswith(".tmp") or (rel == "render/" and f.endswith(".wav") and any(x.endswith(".m4a") for x in fs)) or (f == "studio.json" and not tracks): continue
+                    z.write(os.path.join(b, f), f"{n}/{rel}{f}")
+def unpack(body):  # songs coming back from the phone. Never replaces a file, except studio.json, which keeps its old version
+    try: z = zipfile.ZipFile(io.BytesIO(body))
+    except zipfile.BadZipFile: raise ValueError("That isn't a complete zip file")
+    names = [i for i in z.infolist() if not i.is_dir()]; roots = sorted({i.filename.rpartition("/")[0] for i in names if re.search(r"/(project|studio)\.json$", i.filename)}, key=len)
+    if not roots: raise ValueError("There are no BandLab Backup songs in that file")
+    if sum(i.file_size for i in names) > 3 << 30: raise ValueError("That file is too big. Send fewer songs at a time")
+    kept = 0
+    for r in roots:
+        d = proj(r.rpartition("/")[2]); os.makedirs(d, exist_ok=True)
+        for i in sorted((i for i in names if i.filename.startswith(r + "/")), key=lambda i: bool(re.search(r"/(project|studio)\.json$", i.filename))):
+            rel = i.filename[len(r) + 1:]
+            if rel.startswith(("exports/", "studio-history/")) or not re.search(r"(?i)\.(json|txt|m4a|mp3|wav|mid|jpe?g|png|webp)$", rel): continue
+            t = inside(d, rel); old = os.path.exists(t)
+            if old and rel != "studio.json": continue
+            b = z.read(i)
+            if old:
+                with open(t, "rb") as f: o = f.read()
+                if o == b: continue
+                h = os.path.join(d, "studio-history"); os.makedirs(h, exist_ok=True); wb(os.path.join(h, time.strftime("%Y%m%d-%H%M%S.json")), o); kept += 1
+            os.makedirs(os.path.dirname(t), exist_ok=True); wb(t, b)
+    return dict(songs=len(roots), kept=kept)
 
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -86,6 +118,11 @@ class H(http.server.BaseHTTPRequestHandler):
         if p == "/api/history":
             hd = os.path.join(proj(q.get("f")), "studio-history")
             return self.send(200, sorted((x for x in (os.listdir(hd) if os.path.isdir(hd) else []) if re.fullmatch(r"\d{8}-\d{6}\.json", x)), reverse=True))
+        if p == "/api/pack":
+            n = parse_qs(u.query).get("f", [])
+            if not n or not all(os.path.isdir(proj(x)) for x in n): raise FileNotFoundError
+            self.close_connection = True; self.send_response(200); self.send_header("Content-Type", "application/zip"); self.send_header("Content-Disposition", 'attachment; filename="BandLab songs.zip"'); self.send_header("Connection", "close"); self.end_headers()
+            return pack(self.wfile, n, q.get("tracks") == "1")
         if p.startswith("/p/"):
             f, _, rel = p[3:].partition("/"); return self.file(inside(proj(f), rel))
         return self.file(inside(HERE, "index.html" if p == "/" else p.lstrip("/")) if p == "/" or re.fullmatch(r"/[\w-]+\.(js|css|html)", p) else "")
@@ -110,6 +147,10 @@ class H(http.server.BaseHTTPRequestHandler):
             os.makedirs(os.path.join(d, sub), exist_ok=True); s, e = os.path.splitext(safe(q.get("name", "audio.wav"))); i = 1; name = s + e
             while os.path.exists(os.path.join(d, sub, name)): i += 1; name = f"{s} ({i}){e}"
             wb(os.path.join(d, sub, name), body); return self.send(200, {"path": f"{sub}/{name}"})
+        if p == "/api/import":
+            try:
+                with LOCK: return self.send(200, unpack(body))
+            except (ValueError, zipfile.BadZipFile) as e: return self.send(400, {"error": str(e)})
         if p == "/api/new":
             name = str(json.loads(body).get("name") or "New project"); r = root(); os.makedirs(r, exist_ok=True); f = f"{safe(name)} [{uuid.uuid4().hex[:8]}]"
             os.makedirs(os.path.join(r, f)); return self.send(200, {"folder": f})

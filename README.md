@@ -13,7 +13,7 @@ This is an unofficial project. It is not made or supported by BandLab. Use it on
 
 ## What you need
 
-- Opera GX, Chrome, Edge, Brave or another Chromium browser.
+- Opera GX, Chrome, Edge, Brave or another Chromium browser. The exporter has been used for a full backup in Opera GX.
 - [Python 3](https://www.python.org/downloads/), which is free. Nothing else to install.
 - Enough free space. As a guide, 128 projects took 5.3 GB.
 
@@ -41,6 +41,22 @@ Don't delete anything from BandLab until you have checked your backup and made a
 - **Mac or Linux:** run `sh start-studio.sh`. This has not been tested yet.
 
 The studio opens in your browser. Keep the black window open while you use it. If your songs don't show, press **Choose folder**.
+
+## 4. Use it on your Android phone
+
+The phone app is the same studio: library, player, recording and editing. It works offline, and your songs stay on your phone. Nothing is uploaded.
+
+1. On your phone, open [darknosy.github.io/BandLab-Backup/studio](https://darknosy.github.io/BandLab-Backup/studio/) in Chrome and press **Install app**.
+2. On your computer, open the studio, press **Phone**, then **Choose songs to send**. You get one zip file.
+3. Move the file to your phone with a USB cable, Quick Share or Google Drive.
+4. In the phone app, press **Import songs** and choose the file.
+
+**Send to computer** makes the same kind of file for the way back. If you edited a song in both places, the earlier edit is kept in **Versions**.
+
+- Backing up from BandLab still needs a computer.
+- Keep your computer copy. Android can delete an app's songs if you clear Chrome's data or run out of space.
+- Songs with many tracks need a lot of memory and may not open in the editor on older phones. They still play in the library.
+- It has been tested in Chrome set up as an Android phone, not yet on many real phones. iPhone is not tested.
 
 ## What the studio can do
 
