@@ -63,6 +63,7 @@ The phone app is the same studio: library, player, recording and editing. It wor
 | | |
 |---|---|
 | **Listen** | Waveform player with replay, repeat, shuffle, lyrics and a queue you can reorder |
+| **Now playing** | Full-screen view with 8 looks: cover, record, cassette, ring, bars, wave, hills and dots |
 | **Arrange** | Move, trim, split, loop, copy, fade and reverse clips, with undo |
 | **Voice** | Record with a count-in, AutoPitch in 8 styles, vocal presets including Punchy Rap and Vocal Octaver |
 | **Instruments** | 15 instruments and drum kits, note editor, on-screen keys, MIDI keyboard |

@@ -1,6 +1,6 @@
 "use strict";
 // Phone version only. Does the job server.py does on a computer: songs live in this browser's private storage, and the app works offline.
-const SHELL = "bandlab-backup", FILES = ["./", "index.html", "style.css", "about.js", "phone.js", "engine.js", "app.js", "fx-worklet.js", "rec-worklet.js", "stretch-worker.js", "app.webmanifest", "icon-192.png", "icon-512.png"];
+const SHELL = "bandlab-backup", FILES = ["./", "index.html", "style.css", "about.js", "phone.js", "engine.js", "app.js", "visual.js", "fx-worklet.js", "rec-worklet.js", "stretch-worker.js", "app.webmanifest", "icon-192.png", "icon-512.png"];
 const TYPES = { m4a: "audio/mp4", mp3: "audio/mpeg", wav: "audio/wav", mid: "audio/midi", json: "application/json", txt: "text/plain;charset=utf-8", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 addEventListener("install", e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => skipWaiting())));
 addEventListener("activate", e => e.waitUntil(clients.claim()));

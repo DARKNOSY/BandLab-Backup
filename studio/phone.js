@@ -65,5 +65,5 @@ function phoneUi() {
   $("tips").firstElementChild.textContent = "Tap a clip to select it. Then drag it to move it, or drag its ends to trim. Swipe to look around. The tabs below change the clip or track you selected.";
   // Android's Back button leaves the editor instead of the app
   addEventListener("popstate", () => { if (!$("ed").hidden && location.hash.length < 2) $("back").click(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden && P && dirty) save(); }); let lock = null; setInterval(async () => { const need = !document.hidden && (rec || eng?.playing || $("dlg").querySelector("progress") && $("dlg").open); try { if (need && !lock) { lock = await navigator.wakeLock.request("screen"); lock.onrelease = () => { lock = null; }; } else if (!need && lock) lock.release(); } catch { } }, 2000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden && P && dirty) save(); }); let lock = null; setInterval(async () => { const need = !document.hidden && (rec || eng?.playing || Now.on && !au.paused || $("dlg").querySelector("progress") && $("dlg").open); try { if (need && !lock) { lock = await navigator.wakeLock.request("screen"); lock.onrelease = () => { lock = null; }; } else if (!need && lock) lock.release(); } catch { } }, 2000);
 }
